@@ -33,6 +33,13 @@ def main() -> int:
     parser.add_argument("--minutes", type=float, default=15.0)
     parser.add_argument("--apps-file", type=Path, default=ROOT / "configs" / "external_apps.json")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--watch-text",
+        action="append",
+        default=[],
+        help="record, after every step, whether this exact text is on the page (repeatable; "
+        "e.g. a sign-out link, to see when the agent is signed in)",
+    )
     args = parser.parse_args()
 
     spec = json.loads(args.apps_file.read_text(encoding="utf-8"))[args.app]
@@ -57,6 +64,7 @@ def main() -> int:
                         "value": (spec_.params or {}).get("value") if spec_ is not None else None,
                         "ok": bool((info.get("exec_info") or {}).get("success", False)),
                         "state": event["state_key"],
+                        "seen": {text: _shows(page, text) for text in args.watch_text},
                     }
                 )
                 + "\n"
@@ -70,9 +78,20 @@ def main() -> int:
     print(
         f"{args.app} {args.arm} seed {args.seed}: "
         f"{istanbul['branches_covered']}/{istanbul['branches']} "
-        f"arms ({istanbul['branch_coverage']}), {result['hunt']['episodes']} episodes"
+        f"arms ({istanbul['branch_coverage']}), server coverage {result.get('server_coverage')}, "
+        f"{result['hunt']['episodes']} episodes"
     )
     return 0
+
+
+def _shows(page, text: str) -> bool | None:  # noqa: ANN001
+    """Whether `text` is on the page now: read-only; None when the page cannot be read."""
+    if page is None:
+        return None
+    try:
+        return page.get_by_text(text, exact=True).count() > 0
+    except Exception:  # noqa: BLE001 - mid-navigation pages refuse to be read
+        return None
 
 
 if __name__ == "__main__":

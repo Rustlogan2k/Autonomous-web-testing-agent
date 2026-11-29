@@ -12,6 +12,8 @@
 #   webrled  WebRLED's released artifact (scripts/webrled/run_webrled.sh, SERVER_COVERAGE)
 #   repro    Time Off only: the steps that ended every WebRLED run on it, without a tester
 #            (scripts/heldout/repro_timeoff_import.py)
+#   trace    DIAGNOSTIC, never scored: one run per TRACES entry with every step written down
+#            (scripts/trace_external.py), to read where an agent went and what it did
 #
 # Every run keeps the application container's log (server-side errors, counted the same way
 # for every tool) and its CPU time and memory (scripts/ci/measure.py).
@@ -52,7 +54,17 @@ env:
   # macro (Agilefant) and type their own values elsewhere, as on the main benchmark.
   # With them, "repro" for Time Off.
   # Earlier plans (v8, v9, WebRLED, ParaBank rerun) are in this file's history.
-  MODE: ${{ inputs.mode || 'ours repro' }}
+  #
+  # The push plan (2026-11-30): "trace" only, post-hoc diagnosis after every held-out result
+  # was in; not scored and not pooled with any result. ParaBank: is the round-4 agent's lead
+  # (hybrid_final_v8) its registering WebRLED's account, which the round-5 primary
+  # (hybrid_final_v9) and v5 don't? Agilefant: what fills the low-coverage runs with ~300
+  # fast episodes (v9 seed 0 and v5 seed 1 had it; v9 seed 3 is a normal run to compare).
+  # Entries are app:arm:seed:minutes.
+  TRACES: >-
+    parabank:hybrid_final_v8:1:30 parabank:hybrid_final_v9:1:30 parabank:hybrid_final_v5:1:30
+    agilefant:hybrid_final_v9:0:60 agilefant:hybrid_final_v5:1:60 agilefant:hybrid_final_v9:3:60
+  MODE: ${{ inputs.mode || 'trace' }}
   WEBRLED_CACHE_KEY: webrled-artifact-1oWr9jGU-1LjwhgvN
 
 jobs:
@@ -63,6 +75,7 @@ jobs:
       runs: ${{ steps.plan.outputs.runs }}
       ours: ${{ steps.plan.outputs.ours }}
       repro: ${{ steps.plan.outputs.repro }}
+      traces: ${{ steps.plan.outputs.traces }}
       mode: ${{ steps.plan.outputs.mode }}
     steps:
       - id: plan
@@ -95,7 +108,19 @@ jobs:
           runs = [{**a, "seed": s} for a in apps for s in os.environ["SEEDS"].split()]
           ours = [{**r, "arm": arm} for r in runs for arm in os.environ["ARMS"].split()]
           repro = [a for a in apps if a["app"] == "timeoff"]
+          # Texts whose presence after each traced step shows the agent signed in.
+          WATCH = {"parabank": ["Log Out"], "agilefant": ["Logout", "Log out"]}
+          traces = []
+          for entry in os.environ["TRACES"].split():
+            app, arm, seed, minutes = entry.split(":")
+            watch = " ".join(f"--watch-text '{t}'" for t in WATCH.get(app, []))
+            traces.append({"app": app, **APPS[app], "arm": arm, "seed": seed,
+                           "minutes": minutes, "watch": watch})
+          if "trace" in os.environ["MODE"].split():
+            needed = {t["app"] for t in traces}
+            apps = [a for a in apps if a["app"] in needed]
           print("apps=" + json.dumps({"include": apps}))
+          print("traces=" + json.dumps({"include": traces}))
           print("runs=" + json.dumps({"include": runs}))
           print("ours=" + json.dumps({"include": ours}))
           print("repro=" + json.dumps({"include": repro}))
@@ -295,6 +320,52 @@ jobs:
         with:
           name: heldout__${{ matrix.app }}__${{ matrix.arm }}__${{ matrix.seed }}
           path: runs/heldout-gha/results/
+          if-no-files-found: warn
+
+  trace:
+    needs: [plan, image]
+    if: contains(needs.plan.outputs.mode, 'trace')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.traces) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/cache/restore@v4
+        with:
+          path: image
+          key: heldout-${{ matrix.app }}-${{ matrix.file }}
+          fail-on-cache-miss: true
+      - name: Load the application image
+        run: docker load < image/${{ matrix.app }}.tar && rm -rf image
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: docker/requirements-runtime.txt
+      - name: Install
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.6.0+cpu" -r docker/requirements-runtime.txt
+          pip install --no-deps -e .
+          python -m playwright install --with-deps chromium
+      - name: Trace (diagnostic, not scored)
+        env:
+          WTA_GIT_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/trace_external.py ${{ matrix.app }} ${{ matrix.arm }} \
+            --seed ${{ matrix.seed }} --minutes ${{ matrix.minutes }} \
+            --apps-file configs/heldout_apps.json ${{ matrix.watch }} \
+            --out "runs/trace/trace__${{ matrix.app }}__${{ matrix.arm }}__${{ matrix.seed }}.jsonl"
+      - if: always()
+        run: mkdir -p runs/trace && docker logs --timestamps "wta-heldout-${{ matrix.app }}" > runs/trace/container__${{ matrix.app }}.log 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trace__${{ matrix.app }}__${{ matrix.arm }}__${{ matrix.seed }}
+          path: runs/trace/
           if-no-files-found: warn
 
   webrled:
