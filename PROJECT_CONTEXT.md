@@ -5,13 +5,56 @@ describe the system, §5 is the dated history of how every decision was reached 
 full, including negative results and retractions), §6–§7 record scoping and design
 decisions, §8 the current risks, §9 the ordered next steps, §10 the environment.
 
-Last updated: 2026-10-24.
+Last updated: 2026-11-30.
 
 ---
 
-## 0. Read this first — where the project stands (2026-10-26)
+## 0. Read this first — where the project stands (2026-11-30)
 
-> **All evaluations are complete.**
+> **All experiments are complete (2026-11-30).** This box supersedes the 2026-10-26 box
+> below, which is kept as history. Exploration tuning stopped on 2026-11-10 (owner's decision);
+> no new exploration arms.
+>
+> - **Main benchmark** (WebExplor's six applications; Istanbul branch coverage; one-hour runs
+>   on identical GitHub-hosted runners; 10 runs per application):
+>   - WebRLED re-run from its released artifact (`.github/workflows/webrled.yml`): 64.0%
+>     (published 64.2%). A later batch of 5 runs, reported beside it and not pooled: 63.5%.
+>   - `hybrid_final_v5` (count-based Go-Explore, no learner) 62.9%;
+>     `hybrid_curiosity_v5_pub` (tabular curiosity, WebExplor's settings) 62.8%; the other
+>     learning layers 60.1–62.7%. None is significantly above WebRLED on average; every
+>     agent is below it on Pagekit (a reachability problem: admin pages behind a UIkit
+>     dropdown and a sign-in). Petclinic is a tie at its 85% ceiling.
+>   - **Every number after round 2 is post-hoc.** Commit `8027edf` (2026-10-27) changed the
+>     shared action layer after diagnosing Petclinic and Retroboard; the pre-registered
+>     round 2 scored 51.4% / 53.6%. Rounds 4 (`_v8`, credentials everywhere) and 5 (`_v9`,
+>     named primary before its results) lowered coverage to 62.4% and 61.6%.
+> - **Held-out benchmark** (WebRLED's second benchmark: ParaBank, Agilefant, Gadael, Time
+>   Off; server-side line coverage; `.github/workflows/heldout.yml`):
+>   - The primary `_v9` lost to WebRLED on three of four. `_v5` and `_pub` (both predating the
+>     held-out benchmark) lost significantly on ParaBank and Gadael and tied on Agilefant.
+>   - Time Off's server crashes when its import form is submitted (an unhandled ENOENT in the
+>     image): WebRLED did it in 5/5 runs, `_pub` 3/5, `_v5` 0/5.
+>   - These applications have now been seen; any new exploration change needs fresh ones.
+> - **Bug finding (RQ4):** failures counted as WebRLED counts them, and 24 seeded faults on
+>   the validation suite (protocol `rq4b-2026-11-26`, committed before the results):
+>   `_pub` 22/24, `_v5` 18/24, random 15/24. The primary `_v5`-vs-random comparison is
+>   inconclusive; `_pub` was faster than `_v5` on all eight applications (log-rank
+>   p = 0.011), with longer episodes as a confound.
+> - **Security study** (`src/web_testing_agent/security/`, `.github/workflows/security.yml`):
+>   ZAP 2.17 with its default scanners fixed; only the navigation front end changes.
+>   - WackoPicko: 3.0 documented vulnerabilities per run after Katalyze's explorer against
+>     0.8 after ZAP's spiders (primary rule fixed in advance, p = 0.006); 1.6 against 0.8
+>     under a stricter rule chosen afterwards (p = 0.056).
+>   - bWAPP: 0.4 against 0.0 of 60 detectable (p = 0.18, not significant). Its bug pages
+>     open only from one drop-down list; the explorer reached 2 of 127, ZAP's spiders 0.
+>   - Two earlier bWAPP batches are invalid (harness faults, fixed in `2469eb6`, `9c29ada`,
+>     `e29348d`) and disclosed in `security.yml`.
+> - **Papers:** an empirical study of the above and a separate security paper, kept outside
+>   this repository until submission.
+>
+> ---
+>
+> **State on 2026-10-26 (history).** All evaluations of that time were complete.
 > - **External comparison (§0.8).**
 >   - Round 1: the frozen tester (`hybrid_final`, tag `v3-freeze`) was below WebExplor's
 >     and WebRLED's published numbers on their own applications.
@@ -24,7 +67,8 @@ Last updated: 2026-10-24.
 > - **Best arm by measure:** the structure without a learner verifies the most seeded
 >   faults; the RL arms lead on coverage and errors triggered.
 > - **Thesis:** `thesis/` (75 pages) is complete and revised after two external reviews; the
->   authors have rewritten its prose in their own words.
+>   authors have rewritten its prose in their own words. (The thesis and the presentation
+>   carry personal details and are not in the public copy of this repository.)
 > - **Presentation:** `Katalyze_Final_Review.pptx` (29 slides, the team's template). Every
 >   plot in it comes from `scripts/presentation_plots.py` (`presentation/plots/`).
 > - **Product:** the web UI's default is Katalyze (tuned), i.e. `hybrid_final` with

@@ -8,17 +8,31 @@ delta-debugging minimisation. A product layer turns a URL, a static site, a Dock
 repository or a bundled test application into a test run with evidence and a report, from
 the command line or a web UI.
 
-Final-year B.Tech project. Security testing is out of scope.
+Final-year B.Tech project. A second study uses the tester's explorer as the navigation front
+end of an unchanged vulnerability scanner (detection only, on deliberately vulnerable
+applications run locally).
 
-> **Status (2026-10-24): all evaluations complete.**
-> - **Finished work:** v1 (deep RL, two pre-registered experiments), the v2 hybrid tester's
->   held-out evaluation, tuning round v3 on the rebuilt full-stack apps (frozen as
->   `hybrid_final`, tag `v3-freeze`), and the pre-registered comparison with WebExplor and
->   WebRLED on their own applications.
-> - **External result:** below their published numbers.
-> - **Diagnosis:** a post-hoc follow-up (tag `v4-clickables`) traced much of that gap to the
->   tester's action space.
-> - **Thesis:** in `thesis/` (Amrita template, 64 pages).
+> **Status (2026-11-30): all experiments complete.**
+> - **Main comparison** (WebExplor's six applications, branch coverage, one-hour runs on
+>   identical GitHub-hosted runners, 10 runs per application). We re-ran WebRLED from its
+>   released artifact: 64.0% (published 64.2%). Our count-based explorer
+>   (`hybrid_final_v5`) reached 62.9%, and the learning agents 60.1–62.8%. No agent was
+>   significantly better than WebRLED on average; every agent trails it on Pagekit.
+> - **Method finding:** of three rounds of fixes diagnosed on benchmark applications, the
+>   first raised coverage and the next two lowered it. Every number after round 2 is
+>   post-hoc (see the rounds table below).
+> - **Held-out** (four applications from WebRLED's second benchmark, server-side line
+>   coverage): the agent named as primary before its results (`hybrid_final_v9`) lost to
+>   WebRLED on three of four; the agents that predate the held-out benchmark lost on two
+>   (ParaBank, Gadael) and tied on one (Agilefant). Time Off's server crashes when its
+>   import form is submitted; WebRLED did that in 5 of 5 runs.
+> - **Bug finding:** on 24 seeded functional faults with a verifying oracle, the curiosity
+>   agent (`hybrid_curiosity_v5_pub`) found 22, the count-based explorer 18, random 15.
+>   The pre-registered comparison (count-based explorer against random) is inconclusive.
+> - **Security study:** ZAP's scanners held fixed, only the navigation changed. WackoPicko:
+>   3.0 documented vulnerabilities per run after Katalyze's navigation against 0.8 after
+>   ZAP's own spiders (p = 0.006). bWAPP: 0.4 against 0.0 of 60 (p = 0.18, not
+>   significant); both front ends are blocked by its drop-down-only navigation.
 >
 > `PROJECT_CONTEXT.md` §0 is the authoritative project state.
 
@@ -170,6 +184,12 @@ and listener-based clickable detection is on for every agent in the product. Dev
 | 10 | Is the gap the action space? (all arms + custom clickables, 81 runs) | Phoenix 49% → 82–83% for every arm (WebRLED 82.9%); excluding Petclinic, ~50–53% vs WebExplor 49.6% / WebRLED 60.0%; Retroboard unchanged | post-hoc (tag `v4-clickables`) |
 | 11 | **External, round 2:** listener-based clickables, 5 runs per app (as the papers), same hardware (60 runs) | `hybrid_curiosity_v5` 53.6% (55.1% without Petclinic), `hybrid_final_v5` 51.4%, vs WebExplor 55.5% (49.6%) / WebRLED 64.2% (60.0%). Above both papers on Pagekit, Splittypie and Phoenix; below on Dimeshift, Retroboard and Petclinic. Console failures 1.9–2.3 vs 3.1 / 4.1. `hybrid_final` +9.7 points over round 1 on the same hardware, up on all six apps | pre-registered (tag `v5-freeze`), informed by round 1 |
 | 12 | Does the bandit help on the external apps? (`hybrid_bandit_v5`: `hybrid_final_v5`'s base + bandit, untuned, 30 runs) | Level with no learner: 50.0% vs 51.4% (51.5% each without Petclinic); per-app median −0.1, 2 apps up / 4 down; best of our arms on Dimeshift (51.3%) | post-hoc (tag `bandit-v5`) |
+| 13 | **WebRLED re-run** from its released artifact, same runners, 10 runs per app | 64.0% average (published 64.2%); a second batch of 5 runs, reported beside it and not pooled: 63.5% | reproduction |
+| 14 | Round 3: shared action-layer fixes diagnosed on Petclinic and Retroboard, then 10 runs per app | `hybrid_final_v5` 62.9%, `hybrid_curiosity_v5_pub` 62.8%, other learners 60.1–62.7%, WebRLED 64.0%; none significantly above WebRLED on average, all below it on Pagekit | post-hoc |
+| 15 | Rounds 4–5: credential handling (`_v8`), then dropdown/toggle detection (`_v9`, named primary before its results) | 62.4% and 61.6%: both below round 3 | post-hoc; `_v9` named in advance |
+| 16 | **Held-out:** WebRLED's second benchmark (ParaBank, Agilefant, Gadael, Time Off; server line coverage) | primary `_v9` lost on 3 of 4; `_v5` / `_pub` lost on ParaBank and Gadael, tied on Agilefant; Time Off's import form crashes its server (WebRLED 5/5 runs, `_pub` 3/5, `_v5` 0/5) | primary named in advance |
+| 17 | Seeded functional faults, 8 validation apps × 5 seeds, verifying oracle | `_pub` 22/24, `_v5` 18/24, random 15/24; primary `_v5` vs random inconclusive; `_pub` faster than `_v5` on 8/8 apps (log-rank p = 0.011; its episodes are longer, a confound) | protocol committed before the results |
+| 18 | **Security:** ZAP's scanners with Katalyze's explorer vs ZAP's spiders, 5 runs each | WackoPicko 3.0 vs 0.8 documented vulnerabilities per run (p = 0.006); bWAPP 0.4 vs 0.0 of 60 (p = 0.18) | primary measure fixed before the runs |
 
 Held-out per arm:
 
@@ -331,8 +351,12 @@ docker run --rm -p 8000:8000 -e OLLAMA_HOST=http://host.docker.internal:11434 we
 - **Generalisation:** the suite apps and seeded faults were built by the same developer as
   the tester (disclosed). On WebExplor's independent apps the tester was below the published
   RL testers.
-- **External comparison:** 3 repetitions (papers: 5), different machines, automatic failure
-  deduplication. The clickables follow-up and the Petclinic-excluded view are post-hoc.
+- **External comparison:** rounds 1 and 2 were pre-registered; round 3 changed the shared
+  action layer after diagnosing two benchmark applications, so every later main-benchmark
+  number (63.4% and the 10-run 62.9%) is post-hoc. Rounds 4 and 5 lowered coverage. The
+  held-out applications have now been seen, so they cannot be used to tune further.
+- **Security study:** two applications, five runs per front end; the stricter matching
+  rule (1.6 against 0.8 on WackoPicko, p = 0.056) was chosen after the runs.
 - **LLM:** the progress reward and the page labeller did not generalise beyond their tuning
   data, so the LLM is not on the decision path.
 - Tuning-round results (v3) are development data, never evidence.
@@ -360,8 +384,9 @@ scripts/                 command-line entry points and analyses (v1, external co
 reports/                 result files (JSON) of every experiment and evaluation
 docs/references/         bibliography (references.bib)
 cloud/aws/               launchers (experiment, external comparison) and IAM policies
-configs/                 external applications (Docker commands, sign-in macros)
-thesis/                  the thesis (LaTeX, Amrita template) and its PDF
+configs/                 external, held-out and security applications (Docker commands,
+                         sign-in macros, documented vulnerability lists)
+.github/workflows/       the CI experiments: external-comparison, webrled, heldout, seeded-faults, security
 PROJECT_CONTEXT.md       authoritative project state and full decision history
 ```
 
@@ -377,4 +402,4 @@ Python 3.11, Playwright, PyTorch, sentence-transformers (MiniLM), Ollama
 
 ## License
 
-No license file yet: all rights reserved by the author.
+MIT (`LICENSE`). Third-party code under `e2e_suite/vendor/` keeps its own licence files.
