@@ -163,8 +163,9 @@ class BrowserSession:
     the run instead of being an ambient property of the build.
     """
 
-    #: See `__init__`; a class default too, for sessions built without it.
+    #: See `__init__`; class defaults too, for sessions built without it.
     proxy: str | None = None
+    allowed_hosts: set[str] | None = None
 
     def __init__(self, headless: bool = True, quiet_ms: int | None = None,
                  persist_session: bool = False) -> None:
