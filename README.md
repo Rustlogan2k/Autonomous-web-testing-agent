@@ -308,6 +308,37 @@ coverage.
 ./venv/Scripts/python.exe scripts/analyze_external.py --out reports/external_comparison
 ```
 
+### Reproducing the papers' numbers
+
+Every table is recomputed from the per-run result files. They are not in git (about
+1.1 GB); unpack the archived run records into `runs/` first. Each command prints one table:
+
+```bash
+PY=./venv/Scripts/python.exe   # needs scipy
+# Main benchmark, one agent against WebRLED's ten runs, per application (RQ1, RQ2, round tables)
+$PY scripts/compare_with_webrled.py hybrid_final_v5        # or any arm in hybrid/run.py ARMS
+# Intervals on the six-application averages and equivalence bounds (post-hoc analysis)
+$PY scripts/paper_intervals.py
+# Held-out benchmark, server line coverage, per tool
+$PY scripts/heldout/score.py runs/heldout-final            # also heldout-webrled, -v8, -v9, -v9-parabank
+# Per-branch gap against WebRLED (the Pagekit reachability diagnosis)
+$PY scripts/compare_coverage.py --ours hybrid_final_v5
+# CPU time and memory per tool
+$PY scripts/run_cost.py
+# RQ4: failures as WebRLED counts them, and the seeded faults (protocol fixed before the runs)
+$PY scripts/rq4_failures.py hybrid_final_v5
+$PY -m web_testing_agent.hybrid.analyze --runs runs/faults-final/* --out <dir outside the repo> \
+    --protocol rq4b-2026-11-26
+# Security study tables (WackoPicko, bWAPP)
+$PY scripts/security/summarize.py runs/sec-final --app wackopicko
+$PY scripts/security/summarize.py runs/sec-final-bwapp2 --app bwapp
+```
+
+To re-run the experiments themselves, each study has a workflow in `.github/workflows/`
+(`external-comparison.yml`, `webrled.yml`, `heldout.yml`, `seeded-faults.yml`,
+`security.yml`); the plan each one runs is written at its top, and a push to the workflow's branch
+(`ext-gha`, `webrled-gha`, `heldout-gha`, `faults-gha`, `sec-gha`) runs it.
+
 ### Suite admission (no agent)
 
 ```bash
