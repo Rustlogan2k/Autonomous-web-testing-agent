@@ -16,15 +16,19 @@ applications run locally).
 > - **Main comparison** (WebExplor's six applications, branch coverage, one-hour runs on
 >   identical GitHub-hosted runners, 10 runs per application). We re-ran WebRLED from its
 >   released artifact: 64.0% (published 64.2%). Our count-based explorer
->   (`hybrid_final_v5`) reached 62.9%, and the learning agents 60.1–62.8%. No agent was
->   significantly better than WebRLED on average; every agent trails it on Pagekit.
+>   (`hybrid_final_v5`) reached 62.9%, and the learning agents 60.1–62.8%. Every agent's
+>   average is below WebRLED's, significantly for all but one (count-based −1.03 points,
+>   95% CI [−2.02, −0.03], post-hoc interval, `scripts/paper_intervals.py`); the best
+>   learner is within ±1.07 points of the count-based explorer (equivalence bound). Every
+>   agent trails WebRLED on Pagekit.
 > - **Method finding:** of three rounds of fixes diagnosed on benchmark applications, the
 >   first raised coverage and the next two lowered it. Every number after round 2 is
 >   post-hoc (see the rounds table below).
 > - **Held-out** (four applications from WebRLED's second benchmark, server-side line
 >   coverage): the agent named as primary before its results (`hybrid_final_v9`) lost to
 >   WebRLED on three of four; the agents that predate the held-out benchmark lost on two
->   (ParaBank, Gadael) and tied on one (Agilefant). Time Off's server crashes when its
+>   (ParaBank, Gadael) and were inconclusive on one (Agilefant: intervals of about ±11
+>   points). Time Off's server crashes when its
 >   import form is submitted; WebRLED did that in 5 of 5 runs.
 > - **Bug finding:** on 24 seeded functional faults with a verifying oracle, the curiosity
 >   agent (`hybrid_curiosity_v5_pub`) found 22, the count-based explorer 18, random 15.
@@ -187,7 +191,7 @@ and listener-based clickable detection is on for every agent in the product. Dev
 | 13 | **WebRLED re-run** from its released artifact, same runners, 10 runs per app | 64.0% average (published 64.2%); a second batch of 5 runs, reported beside it and not pooled: 63.5% | reproduction |
 | 14 | Round 3: shared action-layer fixes diagnosed on Petclinic and Retroboard, then 10 runs per app | `hybrid_final_v5` 62.9%, `hybrid_curiosity_v5_pub` 62.8%, other learners 60.1–62.7%, WebRLED 64.0%; none significantly above WebRLED on average, all below it on Pagekit | post-hoc |
 | 15 | Rounds 4–5: credential handling (`_v8`), then dropdown/toggle detection (`_v9`, named primary before its results) | 62.4% and 61.6%: both below round 3 | post-hoc; `_v9` named in advance |
-| 16 | **Held-out:** WebRLED's second benchmark (ParaBank, Agilefant, Gadael, Time Off; server line coverage) | primary `_v9` lost on 3 of 4; `_v5` / `_pub` lost on ParaBank and Gadael, tied on Agilefant; Time Off's import form crashes its server (WebRLED 5/5 runs, `_pub` 3/5, `_v5` 0/5) | primary named in advance |
+| 16 | **Held-out:** WebRLED's second benchmark (ParaBank, Agilefant, Gadael, Time Off; server line coverage) | primary `_v9` lost on 3 of 4; `_v5` / `_pub` lost on ParaBank and Gadael, inconclusive on Agilefant; Time Off's import form crashes its server (WebRLED 5/5 runs, `_pub` 3/5, `_v5` 0/5) | primary named in advance |
 | 17 | Seeded functional faults, 8 validation apps × 5 seeds, verifying oracle | `_pub` 22/24, `_v5` 18/24, random 15/24; primary `_v5` vs random inconclusive; `_pub` faster than `_v5` on 8/8 apps (log-rank p = 0.011; its episodes are longer, a confound) | protocol committed before the results |
 | 18 | **Security:** ZAP's scanners with Katalyze's explorer vs ZAP's spiders, 5 runs each | WackoPicko 3.0 vs 0.8 documented vulnerabilities per run (p = 0.006); bWAPP 0.4 vs 0.0 of 60 (p = 0.18) | primary measure fixed before the runs |
 

@@ -21,8 +21,11 @@ Last updated: 2026-11-30.
 >     (published 64.2%). A later batch of 5 runs, reported beside it and not pooled: 63.5%.
 >   - `hybrid_final_v5` (count-based Go-Explore, no learner) 62.9%;
 >     `hybrid_curiosity_v5_pub` (tabular curiosity, WebExplor's settings) 62.8%; the other
->     learning layers 60.1–62.7%. None is significantly above WebRLED on average; every
->     agent is below it on Pagekit (a reachability problem: admin pages behind a UIkit
+>     learning layers 60.1–62.7%. Every agent's average is below WebRLED's, significantly
+>     for all but Go-Explore with learned returns (`_v5` −1.03, 95% CI [−2.02, −0.03];
+>     post-hoc intervals, `scripts/paper_intervals.py`). `_pub` is within ±1.07 points of
+>     `_v5` (equivalence bound); the bandit and the deep DQN are significantly below it. Every
+>     agent is below WebRLED on Pagekit (a reachability problem: admin pages behind a UIkit
 >     dropdown and a sign-in). Petclinic is a tie at its 85% ceiling.
 >   - **Every number after round 2 is post-hoc.** Commit `8027edf` (2026-10-27) changed the
 >     shared action layer after diagnosing Petclinic and Retroboard; the pre-registered
@@ -31,7 +34,8 @@ Last updated: 2026-11-30.
 > - **Held-out benchmark** (WebRLED's second benchmark: ParaBank, Agilefant, Gadael, Time
 >   Off; server-side line coverage; `.github/workflows/heldout.yml`):
 >   - The primary `_v9` lost to WebRLED on three of four. `_v5` and `_pub` (both predating the
->     held-out benchmark) lost significantly on ParaBank and Gadael and tied on Agilefant.
+>     held-out benchmark) lost significantly on ParaBank and Gadael; Agilefant is inconclusive (intervals of
+>     about ±11 points).
 >   - Time Off's server crashes when its import form is submitted (an unhandled ENOENT in the
 >     image): WebRLED did it in 5/5 runs, `_pub` 3/5, `_v5` 0/5.
 >   - These applications have now been seen; any new exploration change needs fresh ones.
